@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPEC.md 9절. 설치는 사용자가 직접: launchctl bootstrap gui/$(id -u) <이 파일> -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.kanggihoo.usage-card</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-c</string>
+    <string>cd /Users/kkh/Desktop/kanggihoo &amp;&amp; /opt/homebrew/bin/node usage-card/build.ts &amp;&amp; git add -N 'assets/ai-usage-*.svg' &amp;&amp; { git diff --quiet -- 'assets/ai-usage-*.svg' || { git commit -m "chore: update AI usage card" -- 'assets/ai-usage-*.svg' &amp;&amp; git push; }; }</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>23</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/kkh/Desktop/kanggihoo/usage-card/out/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/kkh/Desktop/kanggihoo/usage-card/out/launchd.log</string>
+</dict>
+</plist>

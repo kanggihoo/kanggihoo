@@ -25,6 +25,9 @@ GitHub 프로필 README에 붙일 **AI 에이전트 사용량 카드(SVG)** 를 
 | D-9 | 기간은 GitHub 잔디와 같다. 약 1년, 53열 격자(4절) (2026-12-04 사용자 결정) | 프로필의 다른 활동 그래프와 같은 모양이다 |
 | D-10 | 잔디 색 단계는 비용 기준이다. tokscale CLI `wrapped`와 같다 (2026-12-04 사용자 결정) | 기둥 높이는 양(토큰), 색은 무게(비용)로 서로 다른 정보를 보여 준다 |
 | D-11 | `gemini-3.8-flash-n`은 LiteLLM에서 빠진 모델이라, 사용자가 준 가격을 날짜 구간별 수동 가격으로 넣는다 (2026-12-04) | 6.1절 |
+| D-12 | 카드를 기간별로 3장 만든다: 1년(53주 × 7일, D-9 그대로), 30일(주 × 요일), 7일(24시간 × 7일, 시간 단위). README에는 1년을 펼쳐 두고 나머지는 `<details>`로 접는다 (2026-12-05 사용자 요청) | README의 SVG는 클릭으로 기간을 바꿀 수 없어서 파일을 나눈다. 7일을 날짜 단위로 그리면 기둥이 7개뿐이라 시간 단위로 그린다. 1일 카드는 만들지 않는다. 하루 1회 갱신이라 늘 그날 23:30까지의 스냅숏이고, 7일 카드에 이미 들어 있다 |
+| D-13 | 칸마다 `<title>` 툴팁(날짜·토큰·비용·에이전트별 내역)을 넣는다 (2026-12-05) | README의 `<img>` 안에서는 호버가 동작하지 않는다. SVG를 직접 열었을 때만 보인다. Pages 연결은 12절 |
+| D-14 | 칸이 한 번 차례로 떠오르는 CSS 애니메이션을 넣는다(`@keyframes`, 칸마다 `animation-delay`, `backwards`) (2026-12-05) | `<img>` 안에서도 CSS 애니메이션은 재생된다(github-readme-stats `src/common/Card.js`와 같은 방식). 칸마다 SMIL `<animate>`를 붙이는 것보다 짧다. `backwards`라 애니메이션을 지원하지 않는 곳에서도 칸이 보인다 |
 
 ## 2. 전체 흐름
 
@@ -185,6 +188,7 @@ chat #9  → ChatStartMetadata, 그 안의 #4가 created_at
 - 날짜는 **로컬 시간대(Asia/Seoul)** 로 자른다. 두 도구는 UTC 일 단위 캐시를 쓰지만, 카드는 내 하루 기준이 자연스럽다.
 - 하루마다 `{date, agent별 tokens·cost, 전체 tokens·cost, tokens_nocache}`를 만든다. `tokens_nocache = input + output`이다.
 - 기간은 GitHub 잔디와 같다(D-9). 시작일은 `오늘 − 364일`이 속한 주의 일요일이고, 끝은 오늘이다. 격자는 **53열 × 7행**이고, 마지막 열은 오늘 요일까지만 채운다. 헤더 합계도 시작일부터 오늘까지로 계산한다.
+- 기간별 카드(D-12): 30일은 `오늘 − 29일`부터 오늘까지를 주(열) × 요일(행) 격자로 그린다. 첫 주는 시작일 앞 칸을 비운다. 7일은 `오늘 − 6일`부터 오늘까지를 시(열 0~23) × 날짜(행) 격자로 그리고, 시간도 서울 시각으로 자른다. 헤더 합계와 활동일 수는 카드마다 그 기간으로 계산한다.
 - 중간 산출물 `usage-card/out/daily.json`은 `.gitignore`에 넣는다.
 
 ## 5. 토큰 단순 합의 문제와 비용
@@ -274,14 +278,14 @@ const PRICE_OVERRIDES: Record<string, Array<[from: string, until: string | null,
 원본은 tokscale `packages/frontend/src/lib/embed/renderIsometric3DSvg.ts`다. `usage-card/render.ts`로 복사한 뒤, 아래에 적은 대로 고친다(310줄, MIT, © 2025 Junho Yeo).
 - import는 `../themes`, `../reportingPeriods`, `./embedShared`, `../format`이고 외부 의존성은 없다. 이 넷 중에서 쓰는 함수와 상수(팔레트, `escapeXml`, 숫자·통화 포맷, `FONT_STACK` 등)만 `render.ts` 안으로 가져온다. 파일은 하나로 유지한다.
 - 입력 타입은 원본의 `UserEmbedStats`, `EmbedContributionDay` 대신 4절의 일별 레코드로 바꾼다. Node type stripping이 지원하지 않는 TS 문법(`enum`, `namespace`, parameter property)이 원본에 있으면 일반 문법으로 바꾼다.
-- 크기는 680×482다.
+- 크기는 680×482다. 격자 배율은 기간마다 격자가 헤더와 하단 막대 사이 영역에 맞도록 계산한다(원본은 1년 격자 전용 고정값 0.86).
 
 유지할 것:
 - 정육면체 한 칸은 `<rect>` 3개(윗면, 왼면, 오른면)로 그린다. 옆면은 원색에 0.8367, 0.7을 곱해 어둡게 한다.
 - 높이: `round(t / max × (MAX_HEIGHT − 8) + 8)`. 값이 0인 날은 2다(`MAX_HEIGHT = 35`, `:84`, `:188-205`).
 - 53열 × 7일 격자(4절)와 isometric 좌표 변환
 - dark/light 팔레트(`../themes`)
-- 시스템 `FONT_STACK`. HEAD에서는 웹폰트 `@import`와 `<animate>`가 빠졌다.
+- 시스템 `FONT_STACK`. HEAD에서는 웹폰트 `@import`와 `<animate>`가 빠졌다. 애니메이션은 D-14의 CSS 방식으로 다시 넣었다. 바깥 `<g>`는 위치(transform 속성), 안쪽 `<g class="c">`는 애니메이션을 맡는다. CSS `transform`이 transform 속성을 덮어쓰기 때문이다.
 
 빼는 것: 순위, 하단 데이터 레일의 tokscale 전용 항목, 브랜드, `renderIsometric3DErrorSvg`
 
@@ -298,15 +302,16 @@ const PRICE_OVERRIDES: Record<string, Array<[from: string, until: string | null,
 | 헤더 | 기간 총 토큰, API 환산 비용, 활동일 수 | |
 | 에이전트 막대 | Claude, Codex, agy 3줄. 줄마다 토큰, 비율, 비용 | |
 | 하단 | "API 환산 · LiteLLM 가격 · 갱신 YYYY-MM-DD". 필요하면 `가격 미확인 n%`, "추정 포함"을 덧붙인다 | |
+| 툴팁 | 칸마다 `<title>`: `<날짜[ 시각]> — <토큰> tokens · <비용>`과 에이전트별 줄. 0인 칸은 `no usage` (D-13) | |
 
 ### 7.3 README 연결
 
-`assets/ai-usage-dark.svg`와 `assets/ai-usage-light.svg`를 만들고, `<picture>`로 테마에 맞는 쪽을 고르게 한다. 위치는 README의 `## Activity` 절이다.
+`assets/ai-usage-<기간>-<테마>.svg`(기간 `1y`·`30d`·`7d`, 테마 `dark`·`light`) 6장을 만든다. `<picture>`로 테마에 맞는 쪽을 고르게 한다. 위치는 README의 `## Activity` 절이고, 1년을 펼쳐 두고 30일·7일은 `<details>`로 접는다(D-12).
 
 ```html
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/ai-usage-dark.svg">
-  <img src="assets/ai-usage-light.svg" alt="AI agent token usage (Claude Code · Codex · Antigravity)">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ai-usage-1y-dark.svg">
+  <img src="assets/ai-usage-1y-light.svg" alt="AI agent token usage (Claude Code · Codex · Antigravity)">
 </picture>
 ```
 
@@ -373,22 +378,25 @@ usage-card/
   SPEC.md          # 이 문서
   build.ts         # parser + 집계 + 가격 (한 파일)
   render.ts        # tokscale renderIsometric3DSvg.ts에서 가져온 SVG 렌더러 (MIT 고지 포함)
-  check.ts         # 자체 검사 (10절). node:assert만 사용
+  check.ts         # 자체 검사 (10절). node:test + node:assert만 사용
+  package.json     # 개발 도구만(devDependencies: typescript, @types/node, @biomejs/biome). 실행에는 필요 없다
+  tsconfig.json    # tsc --noEmit 타입 검사용. Node type stripping은 이 파일을 읽지 않는다
+  biome.json       # lint + format
   launchd/com.kanggihoo.usage-card.plist
   out/             # .gitignore: cache.json, daily.json, prices.json
-assets/ai-usage-{dark,light}.svg
+assets/ai-usage-{1y,30d,7d}-{dark,light}.svg
 ```
 
-- `node usage-card/build.ts` 한 번이면 SVG 두 개가 갱신된다.
+- `node usage-card/build.ts` 한 번이면 SVG 6장(기간 3 × 테마 2)이 갱신된다.
 - launchd **LaunchAgent**(사용자 GUI 세션의 `gui/<uid>` 도메인)로 하루 1회 실행한다.
 - **commit은 경로를 지정해서 한다.**
 
   ```
-  git commit -m "chore: update AI usage card" -- assets/ai-usage-dark.svg assets/ai-usage-light.svg && git push
+  git commit -m "chore: update AI usage card" -- 'assets/ai-usage-*.svg' && git push
   ```
 
   - `git add … && git commit`처럼 하면 원래 stage돼 있던 다른 변경까지 같이 commit돼서 D-7이 깨진다.
-  - `--` 뒤에 경로를 적으면 그 두 파일만 commit된다. 새로 생긴 파일일 때(첫 실행)는 그 직전에 `git add -N`을 한다.
+  - `--` 뒤에 경로를 적으면 그 SVG들만 commit된다. 따옴표로 감싼 `assets/ai-usage-*.svg`는 셸이 아니라 git이 pathspec으로 펼친다. 새로 생긴 파일일 때(첫 실행)는 그 직전에 `git add -N`을 한다.
   - SVG에는 갱신 날짜가 들어가고 1년 창도 매일 한 칸씩 밀리므로, SVG는 사실상 매일 바뀐다. 즉 **하루 1 commit**이다. 이를 감수한다.
 - **plist는 node를 절대 경로로 부른다**: `/opt/homebrew/bin/node`. launchd의 기본 PATH(`/usr/bin:/bin:/usr/sbin:/sbin`)에는 node가 없다. `build.ts` 시작 부분에서 `typeof zlib.zstdDecompressSync === "function"`과 `node:sqlite` import를 확인하고, 하나라도 안 되면 바로 종료한다.
 - **TCC(`~/Desktop` 보호)**: repo가 `~/Desktop` 아래에 있어서 launchd 작업이 파일을 읽거나 쓰다가 거부될 수 있다(미확인, 설치할 때 확인). 거부되면 둘 중 하나를 한다.
@@ -415,7 +423,7 @@ assets/ai-usage-{dark,light}.svg
 - **Codex fork**: 부모 fixture와 자식 fixture(부모 total을 다른 timestamp로 다시 기록함)를 함께 처리하면, 다시 기록된 부분은 한 번만 세어져야 한다.
 - **agy WAL**: WAL에만 데이터가 있는 임시 DB에서 행이 읽혀야 한다(`immutable` 단독 경로로 가면 실패).
 - **색 단계**: 토큰은 있는데 비용이 0인 날이 단계 1로 나와야 한다.
-- **렌더**: 출력이 well-formed XML이고, 격자 그룹(`<g id="grid">`) 안의 `<rect>` 수가 53 × 7 × 3 이하여야 한다. 헤더와 막대의 rect는 세지 않는다.
+- **렌더**: 카드 3장 모두 출력이 well-formed XML이고, 격자 그룹(`<g id="grid">`) 안의 `<rect>` 수가 칸 수 × 3(1년은 53 × 7 × 3 이하)이어야 한다. 헤더와 막대의 rect는 세지 않는다. 칸마다 `<title>`이 하나씩 있고 애니메이션 CSS가 들어 있어야 한다. 7일 카드는 서울 시각 기준 시간 칸에 들어가야 한다(UTC 15:30 → 다음 날 00시 칸).
 
 **Claude 비용 대조.** Claude Code는 일부 세션에 `type == "cost-state"` 줄을 남긴다. 세션 누적 `totalCostUSD`와 모델별 `modelUsage.<model>.costUSD`가 들어 있다(로컬 확인: 1054개 중 421개 파일).
 - 호출 단위가 아니라서 일별로 나눌 수 없고, 오래된 세션에는 없다. 그래서 집계에는 쓰지 않는다.
@@ -433,4 +441,6 @@ assets/ai-usage-{dark,light}.svg
 
 ## 12. 미결정
 
-없음. 2026-12-04에 기간(D-9), 색 기준(D-10), `gemini-3.8-flash-n` 가격(D-11)을 정했다.
+- **호버를 README에서 쓰는 방법**(D-13): GitHub Pages에 SVG를 올리고 README 카드를 그 페이지 링크로 감쌀지. 사용자 결정 대기.
+
+2026-12-04에 기간(D-9), 색 기준(D-10), `gemini-3.8-flash-n` 가격(D-11)을, 2026-12-05에 기간별 카드(D-12), 툴팁(D-13), 애니메이션(D-14)을 정했다.
