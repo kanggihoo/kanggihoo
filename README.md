@@ -13,6 +13,26 @@
 
 <img src="https://streak-stats.demolab.com?user=kanggihoo&theme=default&hide_border=true&locale=ko" alt="GitHub streak" />
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ai-usage-1y-dark.svg">
+  <img src="assets/ai-usage-1y-light.svg" alt="AI agent token usage, 1 year (Claude Code · Codex · Antigravity)">
+</picture>
+
+<details>
+<summary>최근 30일 · 최근 7일(시간 단위)</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ai-usage-30d-dark.svg">
+  <img src="assets/ai-usage-30d-light.svg" alt="AI agent token usage, 30 days (Claude Code · Codex · Antigravity)">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ai-usage-7d-dark.svg">
+  <img src="assets/ai-usage-7d-light.svg" alt="AI agent token usage, 7 days hourly (Claude Code · Codex · Antigravity)">
+</picture>
+
+</details>
+
 ## Education
 
 - SSAFY 15기 Java 트랙 (2026)
